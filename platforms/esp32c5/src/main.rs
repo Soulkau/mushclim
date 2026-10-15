@@ -26,9 +26,12 @@ use esp_storage::FlashStorage;
 use mushclim::app::{MushclimApp, MushclimPins, MushclimPlatform};
 use mushclim::config::MushclimConfigDto;
 
-use mushclim::ivy::mqtt::{MqttCredentials, MqttLogger, MqttModule, MqttResources};
-use mushclim::ivy::{self};
-use mushclim::ivy::{count, declare_subcriptions, init_flash, init_storage, mk_static};
+use mushclim::ivy::mqtt::{
+    MqttCredentials, MqttLogger, MqttModule, MqttResources, MqttServerConfig,
+};
+
+use mushclim::ivy::{self, subscription};
+use mushclim::ivy::{init_flash, init_storage, mk_static};
 use rand::SeedableRng;
 use rand_chacha::ChaChaRng;
 use tracing::Level;
@@ -94,28 +97,28 @@ async fn main(spawner: Spawner) -> ! {
 
     spawner.spawn(net_task(runner).unwrap());
 
-    // Declare subs for device
-    let (handles, config_sub) = declare_subcriptions! {
-        config => "mushclim/config" : MushclimConfigDto
-    };
-
-    let config_sub = config_sub.0;
-
     // NOTE: This is temporary trng workaround for esp32c5, meanwhile trng is not yet available
     let trng = rand_chacha::ChaChaRng::seed_from_u64(seed);
 
     let mqtt_creds = MqttCredentials {
-        username: option_env!("NATS_USER").unwrap().try_into().unwrap(),
-        password: option_env!("NATS_PASS").unwrap().try_into().unwrap(),
-        client_id: option_env!("NATS_CLIENT_ID").unwrap().try_into().unwrap(),
+        username: option_env!("MQTT_USER").unwrap().try_into().unwrap(),
+        password: option_env!("MQTT_PASS").unwrap().try_into().unwrap(),
+        client_id: option_env!("MQTT_CLIENT_ID").unwrap().try_into().unwrap(),
+    };
+
+    let mqtt_server = MqttServerConfig {
+        host: option_env!("MQTT_HOST").unwrap().try_into().unwrap(),
+        port: option_env!("MQTT_PORT").unwrap().parse::<u16>().unwrap(),
     };
 
     let mqtt_resources = MqttResources::leak_in(stack, trng, &esp_alloc::ExternalMemory);
 
+    let subscription = subscription!("mushclim/config", MushclimConfigDto);
+
     let mqtt_handle = mushclim::ivy::actor!(
         spawner,
         MushclimMqtt,
-        MushclimMqtt::new(mqtt_resources, mqtt_creds, handles)
+        MushclimMqtt::new(mqtt_resources, mqtt_creds, mqtt_server, [subscription])
     )
     .unwrap();
 
@@ -147,7 +150,8 @@ async fn main(spawner: Spawner) -> ! {
 
     tracing::info!("heapstats {}", esp_alloc::HEAP.stats());
 
-    let mut mushclim_app = MushclimApp::init(pins, storage, mqtt_handle.into(), config_sub).await;
+    let mut mushclim_app =
+        MushclimApp::init(pins, storage, mqtt_handle.into(), *subscription).await;
 
     mushclim_app.run().await
 }
