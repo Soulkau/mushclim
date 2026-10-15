@@ -5,8 +5,9 @@ use embedded_hal::digital::OutputPin;
 use embedded_hal_async::{delay::DelayNs, i2c::I2c};
 use embedded_storage::nor_flash::NorFlash;
 use ivy::{
+    codecs::Json,
     flash::{FlashStorage, StorageKey},
-    mqtt::{SizedMqttHandle, Subscription},
+    mqtt::{SizedMqttHandle, subscription::Subscription},
 };
 
 use crate::{
@@ -201,7 +202,7 @@ impl<P: MushclimPlatform> MushclimApp<P> {
             self.exhaust.state_log()
         );
         self.mqtt_handle
-            .publish("mushclim/status", stats)
+            .publish::<Json, _>("mushclim/status", stats)
             .await
             .ok();
     }
