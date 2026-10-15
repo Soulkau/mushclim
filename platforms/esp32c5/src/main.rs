@@ -27,7 +27,7 @@ use mushclim::app::{MushclimApp, MushclimPins, MushclimPlatform};
 use mushclim::config::MushclimConfigDto;
 
 use mushclim::ivy::mqtt::{
-    MqttCredentials, MqttLogger, MqttModule, MqttResources, MqttServerConfig,
+    MqttCertConfig, MqttCredentials, MqttLogger, MqttModule, MqttResources, MqttServerConfig,
 };
 
 use mushclim::ivy::{self, subscription};
@@ -113,12 +113,23 @@ async fn main(spawner: Spawner) -> ! {
 
     let mqtt_resources = MqttResources::leak_in(stack, trng, &esp_alloc::ExternalMemory);
 
+    let mqtt_certc = MqttCertConfig::new(
+        include_bytes!("../../ca.der"),
+        option_env!("MQTT_HOST_NAME").unwrap(),
+    );
+
     let subscription = subscription!("mushclim/config", MushclimConfigDto);
 
     let mqtt_handle = mushclim::ivy::actor!(
         spawner,
         MushclimMqtt,
-        MushclimMqtt::new(mqtt_resources, mqtt_creds, mqtt_server, [subscription])
+        MushclimMqtt::new(
+            mqtt_resources,
+            mqtt_creds,
+            mqtt_server,
+            mqtt_certc,
+            [subscription]
+        )
     )
     .unwrap();
 
