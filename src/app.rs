@@ -202,7 +202,7 @@ impl<P: MushclimPlatform> MushclimApp<P> {
             self.exhaust.state_log()
         );
         self.mqtt_handle
-            .publish::<Json, _>("mushclim/status", stats)
+            .publish::<Json>("mushclim/status", stats)
             .await
             .ok();
     }
