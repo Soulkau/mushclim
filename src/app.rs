@@ -47,7 +47,7 @@ pub trait MushclimPlatform {
 pub struct MushclimPins<P: MushclimPlatform> {
     pub exhaust: P::ExhaustPin,
     pub light: P::LightPin,
-    pub disco: P::HeaterPin,
+    pub heater: P::HeaterPin,
     pub humidifier: P::HumidifierPin,
     pub sensor: P::Sensor,
     pub delay: P::Delay,
@@ -83,7 +83,7 @@ impl<P: MushclimPlatform> MushclimApp<P> {
             exhaust: Exhaust::new(create_relay!(pins.exhaust), &config.exhaust),
             lights: create_relay!(pins.light),
             humidifier: Humidifier::new(create_relay!(pins.humidifier), &config.humidifier),
-            heater: Heater::new(create_relay!(pins.disco), &config.heater),
+            heater: Heater::new(create_relay!(pins.heater), &config.heater),
             config,
             config_sub,
             mqtt_handle,

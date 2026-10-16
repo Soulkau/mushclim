@@ -151,10 +151,10 @@ async fn main(spawner: Spawner) -> ! {
     .into_async();
 
     let pins = MushclimPins::<Esp32c5Platform> {
-        light: create_output!(peripherals.GPIO25),
-        exhaust: create_output!(peripherals.GPIO7),
-        disco: create_output!(peripherals.GPIO23),
-        humidifier: create_output!(peripherals.GPIO24),
+        light: create_output!(peripherals.GPIO25),      //D2
+        exhaust: create_output!(peripherals.GPIO7),     //D3
+        heater: create_output!(peripherals.GPIO23),     //D4
+        humidifier: create_output!(peripherals.GPIO24), //D5
         sensor: i2c,
         delay: Delay,
     };
