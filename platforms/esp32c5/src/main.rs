@@ -135,7 +135,7 @@ async fn main(spawner: Spawner) -> ! {
 
     ivy::init_logger!(
         spawner,
-        MqttLogger::new("mushclim/dev/logs", mqtt_handle.clone()),
+        MqttLogger::new("mushclim/logs", mqtt_handle.clone()),
         ivy::logger::init_subscriber(Level::INFO),
         MqttLogger
     );
