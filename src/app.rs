@@ -12,11 +12,11 @@ use ivy::{
 
 use crate::{
     MushclimStatus,
-    config::{MushclimConfig, MushclimConfigDto},
     exhaust::Exhaust,
     heater::Heater,
     humidifier::Humidifier,
     measurements::{Measurement, MeasurementError, MeasurementManager},
+    settings::{MushclimSettings, MushclimSettingsDto},
 };
 
 const CONF_KEY: StorageKey = StorageKey::new(101);
@@ -56,11 +56,11 @@ pub struct MushclimPins<P: MushclimPlatform> {
 pub struct MushclimApp<P: MushclimPlatform> {
     measurement_manager: MeasurementManager<P::Sensor, P::Delay>,
     exhaust: Exhaust<P::ExhaustPin>,
-    config: MushclimConfig,
+    config: MushclimSettings,
     lights: Relay<P::LightPin>,
     humidifier: Humidifier<P::HumidifierPin>,
     heater: Heater<P::HeaterPin>,
-    config_sub: Subscription<MushclimConfigDto>,
+    config_sub: Subscription<MushclimSettingsDto>,
     mqtt_handle: MushclimMqttHandle,
     storage: FlashStorage<P::NvsStorage>,
 }
@@ -70,12 +70,12 @@ impl<P: MushclimPlatform> MushclimApp<P> {
         pins: MushclimPins<P>,
         storage: FlashStorage<P::NvsStorage>,
         mqtt_handle: MushclimMqttHandle,
-        config_sub: Subscription<MushclimConfigDto>,
+        config_sub: Subscription<MushclimSettingsDto>,
     ) -> Self {
         let config = storage
-            .get::<MushclimConfigDto>(CONF_KEY)
+            .get::<MushclimSettingsDto>(CONF_KEY)
             .await
-            .unwrap_or(MushclimConfigDto::default())
+            .unwrap_or(MushclimSettingsDto::default())
             .as_local();
 
         Self {
@@ -118,7 +118,7 @@ impl<P: MushclimPlatform> MushclimApp<P> {
         }
     }
     /// Update configs for everyone
-    async fn hard_config_update(&mut self, config: MushclimConfig) {
+    async fn hard_config_update(&mut self, config: MushclimSettings) {
         self.config = config;
         self.exhaust.force_config(&self.config);
         self.humidifier.force_config(&self.config);
@@ -192,8 +192,8 @@ impl<P: MushclimPlatform> MushclimApp<P> {
             humidity: measurements.humidity_pct as u16,
             co2ppm: measurements.co2_ppm,
             exhaust_on: self.exhaust.is_turned_on(),
-            humidifier_on: self.humidifier.is_on(), 
-            heater_on: self.heater.is_on()
+            humidifier_on: self.humidifier.is_on(),
+            heater_on: self.heater.is_on(),
         };
         tracing::debug!(
             tag = "app",

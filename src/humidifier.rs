@@ -4,8 +4,8 @@ use driverse::relay::Relay;
 use embedded_hal::digital::OutputPin;
 
 use crate::{
-    config::{MushclimConfig, MushclimConfigDto},
     measurements::Measurement,
+    settings::{MushclimSettings, MushclimSettingsDto},
 };
 
 #[derive(Debug, Clone)]
@@ -13,8 +13,8 @@ pub struct HumidifierConfig {
     pub humidity_threshold: RangeInclusive<u16>,
 }
 
-impl From<&MushclimConfigDto> for HumidifierConfig {
-    fn from(dto: &MushclimConfigDto) -> Self {
+impl From<&MushclimSettingsDto> for HumidifierConfig {
+    fn from(dto: &MushclimSettingsDto) -> Self {
         Self {
             humidity_threshold: dto.humidity_lower_bound..=dto.humidity_upper_bound,
         }
@@ -81,7 +81,7 @@ impl<P: OutputPin> Humidifier<P> {
         false
     }
 
-    pub fn force_config(&mut self, config: &MushclimConfig) {
+    pub fn force_config(&mut self, config: &MushclimSettings) {
         self.config = config.humidifier.clone();
     }
 

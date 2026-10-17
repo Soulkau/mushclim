@@ -1,6 +1,6 @@
 use crate::{
-    config::{MushclimConfig, MushclimConfigDto},
     measurements::Measurement,
+    settings::{MushclimSettings, MushclimSettingsDto},
     timer::{DueTimer, DurationExts},
 };
 use core::{fmt::Write, ops::RangeInclusive};
@@ -16,8 +16,8 @@ pub struct ExhaustConfig {
     pub exhaust_timeout: Duration,
 }
 
-impl From<&MushclimConfigDto> for ExhaustConfig {
-    fn from(dto: &MushclimConfigDto) -> Self {
+impl From<&MushclimSettingsDto> for ExhaustConfig {
+    fn from(dto: &MushclimSettingsDto) -> Self {
         Self {
             co2pmm_treshold: dto.co2ppm_lower_bound..=dto.co2ppm_upper_bound,
             exhaust_cooldown: Duration::from_secs(dto.exhaust_cooldown),
@@ -154,7 +154,7 @@ impl<P: OutputPin> Exhaust<P> {
         self.exhaust.is_on()
     }
 
-    pub fn force_config(&mut self, config: &MushclimConfig) {
+    pub fn force_config(&mut self, config: &MushclimSettings) {
         self.exhaust_config = config.exhaust.clone();
     }
 

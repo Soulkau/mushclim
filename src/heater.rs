@@ -4,8 +4,8 @@ use driverse::relay::Relay;
 use embedded_hal::digital::OutputPin;
 
 use crate::{
-    config::{MushclimConfig, MushclimConfigDto},
     measurements::Measurement,
+    settings::{MushclimSettings, MushclimSettingsDto},
 };
 
 #[derive(Debug, Clone)]
@@ -13,8 +13,8 @@ pub struct HeaterConfig {
     pub threshold: RangeInclusive<u8>,
 }
 
-impl From<&MushclimConfigDto> for HeaterConfig {
-    fn from(dto: &MushclimConfigDto) -> Self {
+impl From<&MushclimSettingsDto> for HeaterConfig {
+    fn from(dto: &MushclimSettingsDto) -> Self {
         Self {
             threshold: dto.temperature_lower_bound..=dto.temperature_upper_bound,
         }
@@ -65,10 +65,10 @@ impl<P: OutputPin> Heater<P> {
     }
 
     pub fn is_on(&self) -> bool {
-       self.relay.is_on()
+        self.relay.is_on()
     }
-    
-    pub fn force_config(&mut self, config: &MushclimConfig) {
+
+    pub fn force_config(&mut self, config: &MushclimSettings) {
         self.config = config.heater.clone();
     }
 
