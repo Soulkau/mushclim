@@ -30,6 +30,7 @@ use mushclim::ivy::mqtt::{MqttLogger, MqttModule, MqttResources};
 
 use mushclim::ivy::{self, subscription};
 use mushclim::ivy::{init_flash, init_storage, mk_static};
+use mushclim::topics;
 use rand::SeedableRng;
 use rand_chacha::ChaChaRng;
 use tracing::Level;
@@ -96,7 +97,7 @@ async fn main(spawner: Spawner) -> ! {
 
     let mqtt_resources = MqttResources::leak_in(stack, trng, &esp_alloc::ExternalMemory);
 
-    let subscription = subscription!(mushclim::topics::CONFIG, MushclimSettingsDto);
+    let subscription = subscription!(mushclim::topics::SETTINGS, MushclimSettingsDto);
 
     let mqtt_handle = mushclim::ivy::actor!(
         spawner,
@@ -112,7 +113,7 @@ async fn main(spawner: Spawner) -> ! {
 
     ivy::init_logger!(
         spawner,
-        MqttLogger::new("mushclim/logs", mqtt_handle.clone()),
+        MqttLogger::new(topics::LOGS, mqtt_handle.clone()),
         ivy::logger::init_subscriber(Level::INFO),
         MqttLogger
     );

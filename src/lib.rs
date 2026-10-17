@@ -41,8 +41,9 @@ pub mod topics {
         };
     }
 
-    pub const STATUS: &str = topic!("mushclim/status");
-    pub const CONFIG: &str = topic!("mushclim/config");
+    pub const STATUS: &str = topic!("mushclim/state");
+    pub const SETTINGS: &str = topic!("mushclim/settings");
+    pub const LOGS: &str = topic!("mushclim/logs");
 }
 
 #[derive(Debug, Serialize)]
