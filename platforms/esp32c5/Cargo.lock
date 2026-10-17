@@ -277,6 +277,7 @@ dependencies = [
 [[package]]
 name = "confie"
 version = "0.1.0"
+source = "git+https://github.com/Soulkau/confie.git#21c90c364c3fcf7451224a51522b0b6c5209fd81"
 dependencies = [
  "proc-macro2",
  "quote",
