@@ -9,11 +9,11 @@ use crate::{
 };
 
 #[derive(Debug, Clone)]
-pub struct HeaterConfig {
+pub struct HeaterSettings {
     pub threshold: RangeInclusive<u8>,
 }
 
-impl From<&MushclimSettingsDto> for HeaterConfig {
+impl From<&MushclimSettingsDto> for HeaterSettings {
     fn from(dto: &MushclimSettingsDto) -> Self {
         Self {
             threshold: dto.temperature_lower_bound..=dto.temperature_upper_bound,
@@ -23,11 +23,11 @@ impl From<&MushclimSettingsDto> for HeaterConfig {
 
 pub(crate) struct Heater<P: OutputPin> {
     relay: Relay<P>,
-    config: HeaterConfig,
+    config: HeaterSettings,
 }
 
 impl<P: OutputPin> Heater<P> {
-    pub fn new(relay: Relay<P>, config: &HeaterConfig) -> Self {
+    pub fn new(relay: Relay<P>, config: &HeaterSettings) -> Self {
         Self {
             relay,
             config: config.clone(),

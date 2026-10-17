@@ -9,11 +9,11 @@ use crate::{
 };
 
 #[derive(Debug, Clone)]
-pub struct HumidifierConfig {
+pub struct HumidifierSettings {
     pub humidity_threshold: RangeInclusive<u16>,
 }
 
-impl From<&MushclimSettingsDto> for HumidifierConfig {
+impl From<&MushclimSettingsDto> for HumidifierSettings {
     fn from(dto: &MushclimSettingsDto) -> Self {
         Self {
             humidity_threshold: dto.humidity_lower_bound..=dto.humidity_upper_bound,
@@ -23,11 +23,11 @@ impl From<&MushclimSettingsDto> for HumidifierConfig {
 
 pub(crate) struct Humidifier<P: OutputPin> {
     switch: Relay<P>,
-    config: HumidifierConfig,
+    config: HumidifierSettings,
 }
 
 impl<P: OutputPin> Humidifier<P> {
-    pub fn new(switch: Relay<P>, config: &HumidifierConfig) -> Self {
+    pub fn new(switch: Relay<P>, config: &HumidifierSettings) -> Self {
         Self {
             switch,
             config: config.clone(),

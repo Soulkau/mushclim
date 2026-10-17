@@ -1,7 +1,7 @@
 use embassy_time::Duration;
 use serde::{Deserialize, Serialize};
 
-use crate::{exhaust::ExhaustConfig, heater::HeaterConfig, humidifier::HumidifierConfig};
+use crate::{exhaust::ExhaustSettings, heater::HeaterSettings, humidifier::HumidifierSettings};
 
 /// Dto of `MushclimSettings`.
 /// As `MushclimSettings` uses embassy and other local types for ergonomics, so it cannot be serialized easily.
@@ -66,9 +66,9 @@ impl Default for MushclimSettingsDto {
 /// IMPORTANT: All durations are in seconds.
 #[derive(Debug)]
 pub struct MushclimSettings {
-    pub humidifier: HumidifierConfig,
-    pub exhaust: ExhaustConfig,
-    pub heater: HeaterConfig,
+    pub humidifier: HumidifierSettings,
+    pub exhaust: ExhaustSettings,
+    pub heater: HeaterSettings,
     pub loop_delay: Duration,
     pub retry_count: usize,
 }
