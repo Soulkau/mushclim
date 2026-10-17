@@ -19,9 +19,13 @@ struct MushclimConfig {
 }
 
 pub mod configs {
+    use ivy::{mqtt::MqttConfig, wifi::WifiCredentials};
+
     use super::MushclimConfig;
 
     confie::load!("./muhsclim.toml", {
+        mqtt: MqttConfig,
+        wifi: WifiCredentials,
         mushclim: MushclimConfig
     });
 }

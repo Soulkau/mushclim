@@ -10,7 +10,7 @@ extern crate alloc;
 use core::marker::PhantomData;
 use core::ops::Range;
 
-use crate::wifi::{WifiCredentials, wifi_task};
+use crate::wifi::wifi_task;
 use embassy_executor::Spawner;
 use embassy_net::{Runner, StackResources};
 use embassy_time::Delay;
@@ -24,11 +24,9 @@ use esp_hal::{Async, time};
 use esp_radio::wifi::Interface;
 use esp_storage::FlashStorage;
 use mushclim::app::{MushclimApp, MushclimPins, MushclimPlatform};
-use mushclim::config::MushclimConfigDto;
+use mushclim::settings::MushclimSettingsDto;
 
-use mushclim::ivy::mqtt::{
-    MqttCertConfig, MqttCredentials, MqttLogger, MqttModule, MqttResources, MqttServerConfig,
-};
+use mushclim::ivy::mqtt::{MqttLogger, MqttModule, MqttResources};
 
 use mushclim::ivy::{self, subscription};
 use mushclim::ivy::{init_flash, init_storage, mk_static};
@@ -81,11 +79,7 @@ async fn main(spawner: Spawner) -> ! {
     let rng = Rng::new();
     let seed = (rng.random() as u64) << 32 | rng.random() as u64;
 
-    let creds = WifiCredentials::new(
-        env!("WIFI_SSID").try_into().unwrap(),
-        env!("WIFI_PASS").try_into().unwrap(),
-    );
-    spawner.spawn(wifi_task(wifi_controller, creds).unwrap());
+    spawner.spawn(wifi_task(wifi_controller, mushclim::configs::WIFI).unwrap());
 
     // Init network stack
     let (stack, runner) = embassy_net::new(
@@ -100,34 +94,17 @@ async fn main(spawner: Spawner) -> ! {
     // NOTE: This is temporary trng workaround for esp32c5, meanwhile trng is not yet available
     let trng = rand_chacha::ChaChaRng::seed_from_u64(seed);
 
-    let mqtt_creds = MqttCredentials {
-        username: option_env!("MQTT_USER").unwrap().try_into().unwrap(),
-        password: option_env!("MQTT_PASS").unwrap().try_into().unwrap(),
-        client_id: option_env!("MQTT_CLIENT_ID").unwrap().try_into().unwrap(),
-    };
-
-    let mqtt_server = MqttServerConfig {
-        host: option_env!("MQTT_HOST").unwrap().try_into().unwrap(),
-        port: option_env!("MQTT_PORT").unwrap().parse::<u16>().unwrap(),
-    };
-
     let mqtt_resources = MqttResources::leak_in(stack, trng, &esp_alloc::ExternalMemory);
 
-    let mqtt_certc = MqttCertConfig::new(
-        include_bytes!("../../ca.der"),
-        option_env!("MQTT_HOST_NAME").unwrap(),
-    );
-
-    let subscription = subscription!("mushclim/config", MushclimConfigDto);
+    let subscription = subscription!(mushclim::topics::CONFIG, MushclimSettingsDto);
 
     let mqtt_handle = mushclim::ivy::actor!(
         spawner,
         MushclimMqtt,
         MushclimMqtt::new(
             mqtt_resources,
-            mqtt_creds,
-            mqtt_server,
-            mqtt_certc,
+            mushclim::configs::MQTT,
+            include_bytes!("../../ca.der"),
             [subscription]
         )
     )
