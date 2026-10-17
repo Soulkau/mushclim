@@ -1,20 +1,8 @@
 use alloc::string::ToString;
 use embassy_time::Timer;
 use esp_radio::wifi::{Config, WifiController, sta::StationConfig};
-use heapless::String;
+use mushclim::ivy::wifi::WifiCredentials;
 use tracing::{error, info, warn};
-
-#[derive(Debug, Clone)]
-pub struct WifiCredentials {
-    pub ssid: String<32>,
-    pub password: String<64>,
-}
-
-impl WifiCredentials {
-    pub fn new(ssid: String<32>, password: String<64>) -> Self {
-        Self { ssid, password }
-    }
-}
 
 #[embassy_executor::task]
 pub async fn wifi_task(mut controller: WifiController<'static>, creds: WifiCredentials) {
