@@ -139,6 +139,7 @@ impl<P: MushclimPlatform> MushclimApp<P> {
                 self.sensor_failure_mode().await;
             }
         }
+
         tracing::info!(tag = "ping", "ok");
     }
 
@@ -191,7 +192,8 @@ impl<P: MushclimPlatform> MushclimApp<P> {
             humidity: measurements.humidity_pct as u16,
             co2ppm: measurements.co2_ppm,
             exhaust_on: self.exhaust.is_turned_on(),
-            humidifier_on: self.humidifier.is_on(),
+            humidifier_on: self.humidifier.is_on(), 
+            heater_on: self.heater.is_on()
         };
         tracing::debug!(
             tag = "app",

@@ -64,6 +64,10 @@ impl<P: OutputPin> Heater<P> {
         }
     }
 
+    pub fn is_on(&self) -> bool {
+       self.relay.is_on()
+    }
+    
     pub fn force_config(&mut self, config: &MushclimConfig) {
         self.config = config.heater.clone();
     }
