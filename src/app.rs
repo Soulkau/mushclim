@@ -17,6 +17,7 @@ use crate::{
     humidifier::Humidifier,
     measurements::{Measurement, MeasurementError, MeasurementManager},
     settings::{MushclimSettings, MushclimSettingsDto},
+    topics,
 };
 
 const CONF_KEY: StorageKey = StorageKey::new(101);
@@ -204,7 +205,7 @@ impl<P: MushclimPlatform> MushclimApp<P> {
             self.exhaust.state_log()
         );
         self.mqtt_handle
-            .publish::<Json>("mushclim/status", stats)
+            .publish::<Json>(topics::STATUS, stats)
             .await
             .ok();
     }
