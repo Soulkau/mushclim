@@ -10,7 +10,7 @@ extern crate alloc;
 use core::marker::PhantomData;
 use core::ops::Range;
 
-use crate::wifi::{WifiCredentials, wifi_task};
+use crate::wifi::wifi_task;
 use embassy_executor::Spawner;
 use embassy_net::{Runner, StackResources};
 use embassy_time::Delay;
@@ -24,11 +24,13 @@ use esp_hal::{Async, time};
 use esp_radio::wifi::Interface;
 use esp_storage::FlashStorage;
 use mushclim::app::{MushclimApp, MushclimPins, MushclimPlatform};
-use mushclim::config::MushclimConfigDto;
+use mushclim::settings::MushclimSettingsDto;
 
-use mushclim::ivy::mqtt::{MqttCredentials, MqttLogger, MqttModule, MqttResources};
-use mushclim::ivy::{self};
-use mushclim::ivy::{count, declare_subcriptions, init_flash, init_storage, mk_static};
+use mushclim::ivy::mqtt::{MqttLogger, MqttModule, MqttResources};
+
+use mushclim::ivy::{self, subscription};
+use mushclim::ivy::{init_flash, init_storage, mk_static};
+use mushclim::topics;
 use rand::SeedableRng;
 use rand_chacha::ChaChaRng;
 use tracing::Level;
@@ -60,16 +62,15 @@ async fn main(spawner: Spawner) -> ! {
 
     esp_alloc::psram_allocator!(peripherals.PSRAM, esp_hal::psram);
     // esp_println::logger::init_logger(log::LevelFilter::Debug);
+    ivy::logger::init_logger(Level::DEBUG);
 
     let timg0 = TimerGroup::new(peripherals.TIMG0);
     let sw_interrupt =
         esp_hal::interrupt::software::SoftwareInterruptControl::new(peripherals.SW_INTERRUPT);
     esp_rtos::start(timg0.timer0, sw_interrupt.software_interrupt0);
-    tracing::info!("Mushclim booted");
     // Init wifi
     let (wifi_controller, interfaces) = esp_radio::wifi::new(peripherals.WIFI, Default::default())
         .expect("Failed to initialize Wi-Fi controller");
-    tracing::info!("Wifi started!");
 
     let wifi_interface = interfaces.station;
     let flash = init_flash!(FlashStorage, FlashStorage::new(peripherals.FLASH));
@@ -78,11 +79,7 @@ async fn main(spawner: Spawner) -> ! {
     let rng = Rng::new();
     let seed = (rng.random() as u64) << 32 | rng.random() as u64;
 
-    let creds = WifiCredentials::new(
-        env!("WIFI_SSID").try_into().unwrap(),
-        env!("WIFI_PASS").try_into().unwrap(),
-    );
-    spawner.spawn(wifi_task(wifi_controller, creds).unwrap());
+    spawner.spawn(wifi_task(wifi_controller, mushclim::configs::WIFI).unwrap());
 
     // Init network stack
     let (stack, runner) = embassy_net::new(
@@ -94,35 +91,28 @@ async fn main(spawner: Spawner) -> ! {
 
     spawner.spawn(net_task(runner).unwrap());
 
-    // Declare subs for device
-    let (handles, config_sub) = declare_subcriptions! {
-        config => "mushclim/config" : MushclimConfigDto
-    };
-
-    let config_sub = config_sub.0;
-
     // NOTE: This is temporary trng workaround for esp32c5, meanwhile trng is not yet available
     let trng = rand_chacha::ChaChaRng::seed_from_u64(seed);
 
-    let mqtt_creds = MqttCredentials {
-        username: option_env!("NATS_USER").unwrap().try_into().unwrap(),
-        password: option_env!("NATS_PASS").unwrap().try_into().unwrap(),
-        client_id: option_env!("NATS_CLIENT_ID").unwrap().try_into().unwrap(),
-    };
-
     let mqtt_resources = MqttResources::leak_in(stack, trng, &esp_alloc::ExternalMemory);
+
+    let subscription = subscription!(mushclim::topics::SETTINGS, MushclimSettingsDto);
 
     let mqtt_handle = mushclim::ivy::actor!(
         spawner,
         MushclimMqtt,
-        MushclimMqtt::new(mqtt_resources, mqtt_creds, handles)
+        MushclimMqtt::new(
+            mqtt_resources,
+            mushclim::configs::MQTT,
+            include_bytes!("../../ca.der"),
+            [subscription]
+        )
     )
     .unwrap();
 
-    ivy::init_logger!(
+    ivy::spawn_logger!(
         spawner,
-        MqttLogger::new("mushclim/dev/logs", mqtt_handle.clone()),
-        ivy::logger::init_subscriber(Level::INFO),
+        MqttLogger::new(topics::LOGS, mqtt_handle.clone()),
         MqttLogger
     );
 
@@ -137,17 +127,18 @@ async fn main(spawner: Spawner) -> ! {
     .into_async();
 
     let pins = MushclimPins::<Esp32c5Platform> {
-        light: create_output!(peripherals.GPIO25),
-        exhaust: create_output!(peripherals.GPIO7),
-        disco: create_output!(peripherals.GPIO23),
-        humidifier: create_output!(peripherals.GPIO24),
+        light: create_output!(peripherals.GPIO25),      //D2
+        exhaust: create_output!(peripherals.GPIO7),     //D3
+        heater: create_output!(peripherals.GPIO23),     //D4
+        humidifier: create_output!(peripherals.GPIO24), //D5
         sensor: i2c,
         delay: Delay,
     };
 
-    tracing::info!("heapstats {}", esp_alloc::HEAP.stats());
+    tracing::debug!(tag = "platform", "platform has initialized");
 
-    let mut mushclim_app = MushclimApp::init(pins, storage, mqtt_handle.into(), config_sub).await;
+    let mut mushclim_app =
+        MushclimApp::init(pins, storage, mqtt_handle.into(), *subscription).await;
 
     mushclim_app.run().await
 }

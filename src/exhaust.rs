@@ -1,6 +1,6 @@
 use crate::{
-    config::{MushclimConfig, MushclimConfigDto},
     measurements::Measurement,
+    settings::{MushclimSettings, MushclimSettingsDto},
     timer::{DueTimer, DurationExts},
 };
 use core::{fmt::Write, ops::RangeInclusive};
@@ -10,14 +10,14 @@ use embedded_hal::digital::OutputPin;
 use heapless::String;
 
 #[derive(Debug, Clone)]
-pub struct ExhaustConfig {
+pub struct ExhaustSettings {
     pub co2pmm_treshold: RangeInclusive<u16>,
     pub exhaust_cooldown: Duration,
     pub exhaust_timeout: Duration,
 }
 
-impl From<&MushclimConfigDto> for ExhaustConfig {
-    fn from(dto: &MushclimConfigDto) -> Self {
+impl From<&MushclimSettingsDto> for ExhaustSettings {
+    fn from(dto: &MushclimSettingsDto) -> Self {
         Self {
             co2pmm_treshold: dto.co2ppm_lower_bound..=dto.co2ppm_upper_bound,
             exhaust_cooldown: Duration::from_secs(dto.exhaust_cooldown),
@@ -39,7 +39,7 @@ enum ExhaustState {
 
 impl ExhaustState {
     /// Refreshes exhaust state using measurements.
-    pub fn refresh(&mut self, measurement: &Measurement, config: &ExhaustConfig) -> bool {
+    pub fn refresh(&mut self, measurement: &Measurement, config: &ExhaustSettings) -> bool {
         let co2 = measurement.co2_ppm;
         let over = co2 >= *config.co2pmm_treshold.end();
         let under = co2 <= *config.co2pmm_treshold.start();
@@ -116,12 +116,12 @@ impl ExhaustState {
 
 pub(crate) struct Exhaust<P: OutputPin> {
     exhaust: Relay<P>,
-    exhaust_config: ExhaustConfig,
+    exhaust_config: ExhaustSettings,
     state: ExhaustState,
 }
 
 impl<P: OutputPin> Exhaust<P> {
-    pub fn new(exhaust: Relay<P>, config: &ExhaustConfig) -> Self {
+    pub fn new(exhaust: Relay<P>, config: &ExhaustSettings) -> Self {
         Self {
             exhaust,
             exhaust_config: config.clone(),
@@ -154,7 +154,7 @@ impl<P: OutputPin> Exhaust<P> {
         self.exhaust.is_on()
     }
 
-    pub fn force_config(&mut self, config: &MushclimConfig) {
+    pub fn force_config(&mut self, config: &MushclimSettings) {
         self.exhaust_config = config.exhaust.clone();
     }
 

@@ -1,15 +1,15 @@
 use embassy_time::Duration;
 use serde::{Deserialize, Serialize};
 
-use crate::{exhaust::ExhaustConfig, heater::HeaterConfig, humidifier::HumidifierConfig};
+use crate::{exhaust::ExhaustSettings, heater::HeaterSettings, humidifier::HumidifierSettings};
 
-/// Dto of `MushclimConfig`.
-/// As `MushclimConfig` uses embassy and other local types for ergonomics, so it cannot be serialized easily.
+/// Dto of `MushclimSettings`.
+/// As `MushclimSettings` uses embassy and other local types for ergonomics, so it cannot be serialized easily.
 ///
 /// NOTE: All of duration values in config use seconds.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(default)]
-pub struct MushclimConfigDto {
+pub struct MushclimSettingsDto {
     /// Currently unsuported, field that used for ota config updates, defines if reset is *hard or *soft.
     pub preserve: bool,
     /// Lower bound of humidity threshold, e.g. 86%
@@ -40,7 +40,7 @@ pub struct MushclimConfigDto {
     pub retry_count: u16,
 }
 
-impl Default for MushclimConfigDto {
+impl Default for MushclimSettingsDto {
     fn default() -> Self {
         Self {
             preserve: true,
@@ -65,18 +65,18 @@ impl Default for MushclimConfigDto {
 ///
 /// IMPORTANT: All durations are in seconds.
 #[derive(Debug)]
-pub struct MushclimConfig {
-    pub humidifier: HumidifierConfig,
-    pub exhaust: ExhaustConfig,
-    pub heater: HeaterConfig,
+pub struct MushclimSettings {
+    pub humidifier: HumidifierSettings,
+    pub exhaust: ExhaustSettings,
+    pub heater: HeaterSettings,
     pub loop_delay: Duration,
     pub retry_count: usize,
 }
 
-impl MushclimConfigDto {
-    /// Converts the DTO into the actual runtime `MushclimConfig`.
-    pub fn as_local(&self) -> MushclimConfig {
-        MushclimConfig {
+impl MushclimSettingsDto {
+    /// Converts the DTO into the actual runtime `MushclimSettings`.
+    pub fn as_local(&self) -> MushclimSettings {
+        MushclimSettings {
             heater: self.into(),
             humidifier: self.into(),
             exhaust: self.into(),

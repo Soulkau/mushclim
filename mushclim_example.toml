@@ -1,0 +1,14 @@
+[mqtt]
+host = "192.168.1.10" # Must be IpV4
+port = 8883
+host_name = "mqtt.example.local"
+client_id = "mushclim-dev"
+username = "username"
+password = "password"
+
+[wifi]
+ssid = "wifi-nam,e"
+password = "wifi-password"
+
+[mushclim]
+dev = true
