@@ -62,16 +62,15 @@ async fn main(spawner: Spawner) -> ! {
 
     esp_alloc::psram_allocator!(peripherals.PSRAM, esp_hal::psram);
     // esp_println::logger::init_logger(log::LevelFilter::Debug);
+    ivy::logger::init_logger(Level::DEBUG);
 
     let timg0 = TimerGroup::new(peripherals.TIMG0);
     let sw_interrupt =
         esp_hal::interrupt::software::SoftwareInterruptControl::new(peripherals.SW_INTERRUPT);
     esp_rtos::start(timg0.timer0, sw_interrupt.software_interrupt0);
-    tracing::info!("Mushclim booted");
     // Init wifi
     let (wifi_controller, interfaces) = esp_radio::wifi::new(peripherals.WIFI, Default::default())
         .expect("Failed to initialize Wi-Fi controller");
-    tracing::info!("Wifi started!");
 
     let wifi_interface = interfaces.station;
     let flash = init_flash!(FlashStorage, FlashStorage::new(peripherals.FLASH));
@@ -111,10 +110,9 @@ async fn main(spawner: Spawner) -> ! {
     )
     .unwrap();
 
-    ivy::init_logger!(
+    ivy::spawn_logger!(
         spawner,
         MqttLogger::new(topics::LOGS, mqtt_handle.clone()),
-        ivy::logger::init_subscriber(Level::INFO),
         MqttLogger
     );
 
@@ -137,7 +135,7 @@ async fn main(spawner: Spawner) -> ! {
         delay: Delay,
     };
 
-    tracing::info!("heapstats {}", esp_alloc::HEAP.stats());
+    tracing::debug!(tag = "platform", "platform has initialized");
 
     let mut mushclim_app =
         MushclimApp::init(pins, storage, mqtt_handle.into(), *subscription).await;

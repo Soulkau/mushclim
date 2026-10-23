@@ -79,6 +79,12 @@ impl<P: MushclimPlatform> MushclimApp<P> {
             .unwrap_or(MushclimSettingsDto::default())
             .as_local();
 
+        tracing::info!(
+            tag = "app",
+            "muhsclim v{} initilized",
+            env!("CARGO_PKG_VERSION")
+        );
+
         Self {
             measurement_manager: MeasurementManager::new(Stcc4::new(pins.sensor, pins.delay)),
             exhaust: Exhaust::new(create_relay!(pins.exhaust), &config.exhaust),
