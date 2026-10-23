@@ -7,7 +7,7 @@ username = "username"
 password = "password"
 
 [wifi]
-ssid = "wifi-nam,e"
+ssid = "wifi-name"
 password = "wifi-password"
 
 [mushclim]
