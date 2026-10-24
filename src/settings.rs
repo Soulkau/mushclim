@@ -10,8 +10,6 @@ use crate::{exhaust::ExhaustSettings, heater::HeaterSettings, humidifier::Humidi
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(default)]
 pub struct MushclimSettingsDto {
-    /// Currently unsuported, field that used for ota config updates, defines if reset is *hard or *soft.
-    pub preserve: bool,
     /// Lower bound of humidity threshold, e.g. 86%
     pub humidity_lower_bound: u8,
     /// Upper bound of humidity threshold, e.g. 90%
@@ -43,7 +41,6 @@ pub struct MushclimSettingsDto {
 impl Default for MushclimSettingsDto {
     fn default() -> Self {
         Self {
-            preserve: true,
             humidity_lower_bound: 86,
             humidity_upper_bound: 90,
             temperature_lower_bound: 18,
