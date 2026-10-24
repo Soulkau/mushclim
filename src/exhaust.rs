@@ -33,7 +33,7 @@ enum ExhaustState {
     #[default]
     Idle,
     /// Exhaust is running until either timer ends or co2ppm <= lower treshold.
-    Runnning(DueTimer),
+    Running(DueTimer),
     /// If timeout timer hits while running, this is cooldown state, to avoid instant turning of (because timeout means that fan was not able to achieve co2ppm <= lower treshold)
     Cooldown(DueTimer),
 }
@@ -57,7 +57,7 @@ impl ExhaustState {
             ExhaustState::Idle => {
                 if over && !ctx.state.heater && !ctx.state.humidifier {
                     tracing::debug!(tag = "exhaust", "idle -> running, co2 over threshold");
-                    *self = ExhaustState::Runnning(DueTimer::new(config.exhaust_timeout));
+                    *self = ExhaustState::Running(DueTimer::new(config.exhaust_timeout));
                     true
                 } else {
                     tracing::debug!(tag = "exhaust", "idle, staying off");
@@ -65,7 +65,7 @@ impl ExhaustState {
                 }
             }
             // If state is running, check if timeout has passed OR co2ppm has hit the low treshould bound
-            ExhaustState::Runnning(timer) => {
+            ExhaustState::Running(timer) => {
                 if timer.due() || under {
                     tracing::debug!(
                         tag = "exhaust",
@@ -100,7 +100,7 @@ impl ExhaustState {
             ExhaustState::Idle => {
                 let _ = write!(buf, "Idle");
             }
-            ExhaustState::Runnning(timer) => {
+            ExhaustState::Running(timer) => {
                 let _ = write!(
                     buf,
                     "Running (due: {})",
