@@ -66,6 +66,18 @@ pub struct MushclimApp<P: MushclimPlatform> {
     storage: FlashStorage<P::NvsStorage>,
 }
 
+#[derive(Clone, Copy, Default)]
+pub(crate) struct State {
+    pub exhaust: bool,
+    pub humidifier: bool,
+    pub heater: bool,
+}
+
+pub(crate) struct TickContext<'a> {
+    pub measurement: &'a Measurement,
+    pub state: State,
+}
+
 impl<P: MushclimPlatform> MushclimApp<P> {
     pub async fn init(
         pins: MushclimPins<P>,
@@ -116,8 +128,6 @@ impl<P: MushclimPlatform> MushclimApp<P> {
                 }
                 Either::Second(settings_dto) => {
                     tracing::info!(tag = "app", "config update received");
-                    self.hard_config_update(config_dto.as_local()).await;
-                    self.storage.set(CONF_KEY, &config_dto).await;
                     self.update_settings(settings_dto.as_local()).await;
                     self.storage.set(CONF_KEY, &settings_dto).await;
                     ticker = Ticker::every(self.config.loop_delay);
@@ -127,7 +137,6 @@ impl<P: MushclimPlatform> MushclimApp<P> {
         }
     }
     /// Update configs for everyone
-    async fn hard_config_update(&mut self, config: MushclimSettings) {
     async fn update_settings(&mut self, config: MushclimSettings) {
         self.config = config;
         self.exhaust.update_settings(&self.config);
@@ -138,11 +147,14 @@ impl<P: MushclimPlatform> MushclimApp<P> {
     async fn tick_step(&mut self) {
         match self.acquire_measurement().await {
             Some(measurements) => {
-                self.heater.tick(&measurements);
-                self.exhaust.tick_with_measurements(&measurements);
-                self.humidifier
-                    .tick(&measurements, self.exhaust.is_turned_on());
-                self.log_app_state(measurements).await;
+                let mut ctx = TickContext {
+                    measurement: &measurements,
+                    state: State::default(),
+                };
+                self.heater.tick(&mut ctx);
+                self.exhaust.tick(&mut ctx);
+                self.humidifier.tick(&mut ctx);
+                self.log_app_state(&mut ctx).await;
             }
             None => {
                 tracing::warn!(tag = "app", "failed to get measurements");
@@ -196,14 +208,14 @@ impl<P: MushclimPlatform> MushclimApp<P> {
         }
     }
 
-    async fn log_app_state(&self, measurements: Measurement) {
+    async fn log_app_state<'a>(&self, ctx: &mut TickContext<'a>) {
         let stats = MushclimStatus {
-            temperature: measurements.temperature_c as i16,
-            humidity: measurements.humidity_pct as u16,
-            co2ppm: measurements.co2_ppm,
-            exhaust_on: self.exhaust.is_turned_on(),
-            humidifier_on: self.humidifier.is_on(),
-            heater_on: self.heater.is_on(),
+            temperature: ctx.measurement.normalize_temp(),
+            humidity: ctx.measurement.normalize_hum(),
+            co2ppm: ctx.measurement.co2_ppm,
+            exhaust_on: ctx.state.exhaust,
+            humidifier_on: ctx.state.humidifier,
+            heater_on: ctx.state.heater,
         };
         tracing::debug!(
             tag = "app",
