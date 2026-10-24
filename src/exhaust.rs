@@ -40,7 +40,12 @@ enum ExhaustState {
 
 impl ExhaustState {
     /// Refreshes exhaust state using measurements.
-    pub fn refresh(&mut self, measurement: &Measurement, config: &ExhaustSettings) -> bool {
+    pub fn refresh(
+        &mut self,
+        measurement: &Measurement,
+        config: &ExhaustSettings,
+        ctx: &TickContext,
+    ) -> bool {
         let co2 = measurement.co2_ppm;
         let over = co2 >= *config.co2pmm_treshold.end();
         let under = co2 <= *config.co2pmm_treshold.start();
@@ -50,7 +55,7 @@ impl ExhaustState {
         match self {
             //If state is idle and co2 is over or above treshold run exhaust with timeout
             ExhaustState::Idle => {
-                if over {
+                if over && !ctx.state.heater && !ctx.state.humidifier {
                     tracing::debug!(tag = "exhaust", "idle -> running, co2 over threshold");
                     *self = ExhaustState::Runnning(DueTimer::new(config.exhaust_timeout));
                     true
@@ -80,7 +85,7 @@ impl ExhaustState {
                 if timer.due() {
                     tracing::debug!(tag = "exhaust", "cooldown finished -> idle, re-refreshing");
                     *self = ExhaustState::Idle;
-                    self.refresh(measurement, config) //Rerefresh as cooldown has passed and co2ppm maybe over the high treshold
+                    self.refresh(measurement, config, ctx) //Rerefresh as cooldown has passed and co2ppm maybe over the high treshold
                 } else {
                     tracing::debug!(tag = "exhaust", "cooldown, waiting");
                     false
@@ -131,7 +136,9 @@ impl<P: OutputPin> Exhaust<P> {
     }
 
     pub fn tick(&mut self, ctx: &mut TickContext) {
-        let should_be_on = self.state.refresh(ctx.measurement, &self.exhaust_config);
+        let should_be_on = self
+            .state
+            .refresh(ctx.measurement, &self.exhaust_config, &ctx);
         ctx.state.exhaust = self.switch(should_be_on);
     }
 
