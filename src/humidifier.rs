@@ -81,7 +81,7 @@ impl<P: OutputPin> Humidifier<P> {
         false
     }
 
-    pub fn force_config(&mut self, config: &MushclimSettings) {
+    pub fn update_settings(&mut self, config: &MushclimSettings) {
         self.config = config.humidifier.clone();
     }
 

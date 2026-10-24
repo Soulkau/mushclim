@@ -154,7 +154,7 @@ impl<P: OutputPin> Exhaust<P> {
         self.exhaust.is_on()
     }
 
-    pub fn force_config(&mut self, config: &MushclimSettings) {
+    pub fn update_settings(&mut self, config: &MushclimSettings) {
         self.exhaust_config = config.exhaust.clone();
     }
 

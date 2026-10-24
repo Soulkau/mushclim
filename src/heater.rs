@@ -68,7 +68,7 @@ impl<P: OutputPin> Heater<P> {
         self.relay.is_on()
     }
 
-    pub fn force_config(&mut self, config: &MushclimSettings) {
+    pub fn update_settings(&mut self, config: &MushclimSettings) {
         self.config = config.heater.clone();
     }
 

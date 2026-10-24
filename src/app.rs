@@ -61,7 +61,7 @@ pub struct MushclimApp<P: MushclimPlatform> {
     lights: Relay<P::LightPin>,
     humidifier: Humidifier<P::HumidifierPin>,
     heater: Heater<P::HeaterPin>,
-    config_sub: Subscription<MushclimSettingsDto>,
+    settings_sub: Subscription<MushclimSettingsDto>,
     mqtt_handle: MushclimMqttHandle,
     storage: FlashStorage<P::NvsStorage>,
 }
@@ -71,7 +71,7 @@ impl<P: MushclimPlatform> MushclimApp<P> {
         pins: MushclimPins<P>,
         storage: FlashStorage<P::NvsStorage>,
         mqtt_handle: MushclimMqttHandle,
-        config_sub: Subscription<MushclimSettingsDto>,
+        settings_sub: Subscription<MushclimSettingsDto>,
     ) -> Self {
         let config = storage
             .get::<MushclimSettingsDto>(CONF_KEY)
@@ -92,7 +92,7 @@ impl<P: MushclimPlatform> MushclimApp<P> {
             humidifier: Humidifier::new(create_relay!(pins.humidifier), &config.humidifier),
             heater: Heater::new(create_relay!(pins.heater), &config.heater),
             config,
-            config_sub,
+            settings_sub,
             mqtt_handle,
             storage,
         }
@@ -110,14 +110,16 @@ impl<P: MushclimPlatform> MushclimApp<P> {
             self.tick_step().await;
 
             // Wait for either the next timer tick or an incoming config update
-            match select(ticker.next(), self.config_sub.next()).await {
+            match select(ticker.next(), self.settings_sub.next()).await {
                 Either::First(_) => {
                     // Timer expired normally, loop around for next tick
                 }
-                Either::Second(config_dto) => {
+                Either::Second(settings_dto) => {
                     tracing::info!(tag = "app", "config update received");
                     self.hard_config_update(config_dto.as_local()).await;
                     self.storage.set(CONF_KEY, &config_dto).await;
+                    self.update_settings(settings_dto.as_local()).await;
+                    self.storage.set(CONF_KEY, &settings_dto).await;
                     ticker = Ticker::every(self.config.loop_delay);
                     tracing::info!(tag = "app", "config update completed");
                 }
@@ -126,10 +128,11 @@ impl<P: MushclimPlatform> MushclimApp<P> {
     }
     /// Update configs for everyone
     async fn hard_config_update(&mut self, config: MushclimSettings) {
+    async fn update_settings(&mut self, config: MushclimSettings) {
         self.config = config;
-        self.exhaust.force_config(&self.config);
-        self.humidifier.force_config(&self.config);
-        self.heater.force_config(&self.config);
+        self.exhaust.update_settings(&self.config);
+        self.humidifier.update_settings(&self.config);
+        self.heater.update_settings(&self.config);
     }
     ///Tick app single time.
     async fn tick_step(&mut self) {
