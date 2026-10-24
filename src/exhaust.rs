@@ -116,15 +116,15 @@ impl ExhaustState {
 }
 
 pub(crate) struct Exhaust<P: OutputPin> {
-    exhaust: Relay<P>,
+    relay: Relay<P>,
     exhaust_config: ExhaustSettings,
     state: ExhaustState,
 }
 
 impl<P: OutputPin> Exhaust<P> {
-    pub fn new(exhaust: Relay<P>, config: &ExhaustSettings) -> Self {
+    pub fn new(relay: Relay<P>, config: &ExhaustSettings) -> Self {
         Self {
-            exhaust,
+            relay,
             exhaust_config: config.clone(),
             state: ExhaustState::default(),
         }
@@ -136,15 +136,19 @@ impl<P: OutputPin> Exhaust<P> {
     }
 
     fn switch(&mut self, on: bool) -> bool {
-        let is_on = self.exhaust.is_on();
+        let is_on = self.relay.is_on();
         if on && !is_on {
-            self.exhaust.on().ok();
+            self.relay.on().ok();
             tracing::debug!(tag = "exhaust", "Turned on");
         } else if !on && is_on {
-            self.exhaust.off().ok();
+            self.relay.off().ok();
             tracing::debug!(tag = "exhaust", "Turned off");
         }
         on
+    }
+
+    pub fn is_on(&self) -> bool {
+        self.relay.is_on()
     }
 
     pub fn off(&mut self) {

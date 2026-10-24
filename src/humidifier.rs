@@ -22,14 +22,14 @@ impl From<&MushclimSettingsDto> for HumidifierSettings {
 }
 
 pub(crate) struct Humidifier<P: OutputPin> {
-    switch: Relay<P>,
+    relay: Relay<P>,
     config: HumidifierSettings,
 }
 
 impl<P: OutputPin> Humidifier<P> {
-    pub fn new(switch: Relay<P>, config: &HumidifierSettings) -> Self {
+    pub fn new(relay: Relay<P>, config: &HumidifierSettings) -> Self {
         Self {
-            switch,
+            relay,
             config: config.clone(),
         }
     }
@@ -42,38 +42,38 @@ impl<P: OutputPin> Humidifier<P> {
 
         let humidity = ctx.measurement.normalize_hum();
         let (low, up) = (*self.config.threshold.start(), *self.config.threshold.end());
-        let is_on = self.switch.is_on();
+        let is_on = self.relay.is_on();
 
         if humidity <= low && !is_on {
-            if !self.switch.is_on() {
+            if !self.relay.is_on() {
                 tracing::info!(
                     tag = "humidifier",
                     "humidity {humidity} below low bound {low}, turned humidfier on",
                 );
-                self.switch.on().ok();
+                self.relay.on().ok();
             }
         } else if humidity >= up && is_on {
-            if self.switch.is_on() {
+            if self.relay.is_on() {
                 tracing::info!(
                     tag = "humidifier",
                     "humidity {humidity} reached upper bound {low}, turned humidfier off",
                 );
-                self.switch.off().ok();
+                self.relay.off().ok();
             }
         }
 
-        ctx.state.humidifier = self.switch.is_on();
+        ctx.state.humidifier = self.relay.is_on();
     }
 
     fn pause_for_exhaust(&mut self, is_exhaust_on: bool) -> bool {
         if is_exhaust_on {
-            if self.switch.is_on() {
+            if self.relay.is_on() {
                 tracing::info!(
                     tag = "humidifier",
                     "paused humidifer due to exhaust being on"
                 );
             }
-            self.switch.off().ok();
+            self.relay.off().ok();
             return true;
         }
         false
@@ -83,7 +83,11 @@ impl<P: OutputPin> Humidifier<P> {
         self.config = config.humidifier.clone();
     }
 
+    pub fn is_on(&self) -> bool {
+        self.relay.is_on()
+    }
+
     pub fn off(&mut self) {
-        let _ = self.switch.off();
+        let _ = self.relay.off();
     }
 }

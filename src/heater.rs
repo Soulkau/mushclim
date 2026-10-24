@@ -61,6 +61,10 @@ impl<P: OutputPin> Heater<P> {
         self.config = config.heater.clone();
     }
 
+    pub fn is_on(&self) -> bool {
+        self.relay.is_on()
+    }
+
     pub fn off(&mut self) {
         let _ = self.relay.off();
     }

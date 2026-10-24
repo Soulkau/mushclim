@@ -66,7 +66,7 @@ pub struct MushclimApp<P: MushclimPlatform> {
     storage: FlashStorage<P::NvsStorage>,
 }
 
-#[derive(Clone, Copy, Default)]
+#[derive(Clone, Copy)]
 pub(crate) struct State {
     pub exhaust: bool,
     pub humidifier: bool,
@@ -143,6 +143,15 @@ impl<P: MushclimPlatform> MushclimApp<P> {
         self.humidifier.update_settings(&self.config);
         self.heater.update_settings(&self.config);
     }
+    ///Crates `State` using current controllers states
+    fn create_state(&self) -> State {
+        State {
+            exhaust: self.exhaust.is_on(),
+            humidifier: self.humidifier.is_on(),
+            heater: self.heater.is_on(),
+        }
+    }
+
     ///Tick app single time.
     ///
     /// NOTE: Order matters here.
@@ -154,7 +163,7 @@ impl<P: MushclimPlatform> MushclimApp<P> {
             Some(measurements) => {
                 let mut ctx = TickContext {
                     measurement: &measurements,
-                    state: State::default(),
+                    state: self.create_state(),
                 };
                 self.heater.tick(&mut ctx);
                 self.exhaust.tick(&mut ctx);
