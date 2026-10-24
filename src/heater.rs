@@ -4,13 +4,13 @@ use driverse::relay::Relay;
 use embedded_hal::digital::OutputPin;
 
 use crate::{
-    measurements::Measurement,
+    app::TickContext,
     settings::{MushclimSettings, MushclimSettingsDto},
 };
 
 #[derive(Debug, Clone)]
 pub struct HeaterSettings {
-    pub threshold: RangeInclusive<u8>,
+    pub threshold: RangeInclusive<i8>,
 }
 
 impl From<&MushclimSettingsDto> for HeaterSettings {
@@ -36,36 +36,25 @@ impl<P: OutputPin> Heater<P> {
 
     /// Tick, uses live temperature measurements. Can't be interrupted (no exhaust pause) —
     /// just runs until bounds are met.
-    pub fn tick(&mut self, measurements: &Measurement) {
-        let current_temp = measurements.temperature_c;
-        let low_bound = *self.config.threshold.start() as f32;
-        let comfort_bound = *self.config.threshold.end() as f32;
+    pub fn tick(&mut self, ctx: &mut TickContext) {
+        let temp = ctx.measurement.normalize_temp();
+        let (low, up) = (*self.config.threshold.start(), *self.config.threshold.end());
+        let is_on = self.relay.is_on();
 
-        if current_temp <= low_bound {
-            if !self.relay.is_on() {
-                tracing::info!(
-                    tag = "heater",
-                    "temperature ({}°C) below low bound ({}°C). heater on.",
-                    current_temp,
-                    low_bound
-                );
-                self.relay.on().ok();
-            }
-        } else if current_temp >= comfort_bound {
-            if self.relay.is_on() {
-                tracing::info!(
-                    tag = "heater",
-                    "temperature ({}°C) reached comfort bound ({}°C). heater off.",
-                    current_temp,
-                    comfort_bound
-                );
-                self.relay.off().ok();
-            }
+        if temp <= low && !is_on {
+            tracing::info!(
+                tag = "heater",
+                "temp {temp} reached low bound {low}, turned heater on"
+            );
+            self.relay.on().ok();
+        } else if temp >= up && is_on {
+            tracing::info!(
+                tag = "heater",
+                "temp {temp} reached upper bound {up}, turned heater off"
+            );
+            self.relay.off().ok();
         }
-    }
-
-    pub fn is_on(&self) -> bool {
-        self.relay.is_on()
+        ctx.state.heater = self.relay.is_on();
     }
 
     pub fn update_settings(&mut self, config: &MushclimSettings) {

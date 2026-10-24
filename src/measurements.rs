@@ -27,6 +27,17 @@ pub(crate) struct Measurement {
     pub humidity_pct: f32,
 }
 
+impl Measurement {
+    /// Returns a temperature without decimal part, eg. 19.2 -> 19, 19.6 -> 19, 20.4 -> 20
+    pub(crate) fn normalize_temp(&self) -> i8 {
+        libm::floorf(self.temperature_c) as i8
+    }
+
+    pub(crate) fn normalize_hum(&self) -> u8 {
+        libm::floorf(self.humidity_pct) as u8
+    }
+}
+
 impl From<stcc4::Measurement> for Measurement {
     fn from(m: stcc4::Measurement) -> Self {
         Self {

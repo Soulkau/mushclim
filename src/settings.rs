@@ -13,9 +13,9 @@ pub struct MushclimSettingsDto {
     /// Currently unsuported, field that used for ota config updates, defines if reset is *hard or *soft.
     pub preserve: bool,
     /// Lower bound of humidity threshold, e.g. 86%
-    pub humidity_lower_bound: u16,
+    pub humidity_lower_bound: u8,
     /// Upper bound of humidity threshold, e.g. 90%
-    pub humidity_upper_bound: u16,
+    pub humidity_upper_bound: u8,
     /// Maximum temperature delta over single tick
     pub max_temp_delta: u16,
     /// Maximum humidity delta over single tick
@@ -31,9 +31,9 @@ pub struct MushclimSettingsDto {
     /// Maximum time for exhaust to work, trying to hit co2ppm_lower_bound before going into cooldown.
     pub exhaust_timeout: u64,
     /// Lower bound of temperature threshold
-    pub temperature_lower_bound: u8,
+    pub temperature_lower_bound: i8,
     /// Upper bound of temperature threshold
-    pub temperature_upper_bound: u8,
+    pub temperature_upper_bound: i8,
     /// Tick/loop frequency
     pub loop_delay: u64,
     /// Retry count on any error

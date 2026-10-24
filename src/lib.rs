@@ -48,8 +48,8 @@ pub mod topics {
 
 #[derive(Debug, Serialize)]
 pub struct MushclimStatus {
-    pub temperature: i16,
-    pub humidity: u16,
+    pub temperature: i8,
+    pub humidity: u8,
     pub co2ppm: u16,
     pub humidifier_on: bool,
     pub exhaust_on: bool,
