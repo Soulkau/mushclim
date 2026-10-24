@@ -56,22 +56,23 @@ impl ExhaustState {
             //If state is idle and co2 is over or above treshold run exhaust with timeout
             ExhaustState::Idle => {
                 if over && !ctx.state.heater && !ctx.state.humidifier {
-                    tracing::debug!(tag = "exhaust", "idle -> running, co2 over threshold");
                     *self = ExhaustState::Running(DueTimer::new(config.exhaust_timeout));
+                    tracing::info!(
+                        tag = "exhaust",
+                        "switched to running, co2 {co2} over threshold {over}"
+                    );
                     true
                 } else {
-                    tracing::debug!(tag = "exhaust", "idle, staying off");
+                    tracing::debug!(tag = "exhaust", " staying off");
                     false
                 }
             }
             // If state is running, check if timeout has passed OR co2ppm has hit the low treshould bound
             ExhaustState::Running(timer) => {
                 if timer.due() || under {
-                    tracing::debug!(
+                    tracing::info!(
                         tag = "exhaust",
-                        "running -> cooldown (timeout_due={}, under_threshold={})",
-                        timer.due(),
-                        under
+                        "cycle finished running, going on cooldown, co2 {co2} target level {under}",
                     );
                     *self = ExhaustState::Cooldown(DueTimer::new(config.exhaust_cooldown));
                     false
@@ -83,7 +84,10 @@ impl ExhaustState {
             //If exhaust is on cooldown, check whether it has passed and rerefresh.
             ExhaustState::Cooldown(timer) => {
                 if timer.due() {
-                    tracing::debug!(tag = "exhaust", "cooldown finished -> idle, re-refreshing");
+                    tracing::debug!(
+                        tag = "exhaust",
+                        "cooldown finished, switched to idle, re-refreshing"
+                    );
                     *self = ExhaustState::Idle;
                     self.refresh(measurement, config, ctx) //Rerefresh as cooldown has passed and co2ppm maybe over the high treshold
                 } else {
