@@ -136,7 +136,7 @@ impl<P: MushclimPlatform> MushclimApp<P> {
             }
         }
     }
-    /// Update configs for everyone
+    /// Update settings for each controller
     async fn update_settings(&mut self, config: MushclimSettings) {
         self.config = config;
         self.exhaust.update_settings(&self.config);
