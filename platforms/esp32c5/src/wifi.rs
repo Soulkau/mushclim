@@ -2,11 +2,10 @@ use alloc::string::ToString;
 use embassy_time::Timer;
 use esp_radio::wifi::{Config, WifiController, sta::StationConfig};
 use mushclim::ivy::wifi::WifiCredentials;
-use tracing::{error, info, warn};
 
 #[embassy_executor::task]
 pub async fn wifi_task(mut controller: WifiController<'static>, creds: WifiCredentials) {
-    info!("[WifiTask] Starting Wi-Fi task for SSID: {}", creds.ssid);
+    tracing::debug!(tag = "wifi", "starting wifi task");
 
     let client_config = Config::Station(
         StationConfig::default()
@@ -15,25 +14,25 @@ pub async fn wifi_task(mut controller: WifiController<'static>, creds: WifiCrede
     );
 
     if let Err(e) = controller.set_config(&client_config) {
-        warn!("[WifiTask] Failed to set Wi-Fi config: {:?}", e);
+        tracing::warn!(tag = "wifi", "failed to set config {e:?}");
         return;
     }
 
     loop {
-        info!("[WifiTask] Connecting to Wi-Fi...");
+        tracing::debug!(tag = "wifi", "connecting");
         match controller.connect_async().await {
             Ok(_) => {
-                info!("[WifiTask] Connected to Wi-Fi!");
+                tracing::info!(tag = "wifi", "connected");
                 // Hang here until hardware reports disconnection
                 let _ = controller.wait_for_disconnect_async().await;
-                error!("[WifiTask] Wi-Fi connection lost!");
+                tracing::error!(tag = "wifi", "connection lost");
             }
             Err(e) => {
-                warn!("[WifiTask] Wi-Fi connection attempt failed: {:?}", e);
+                tracing::warn!(tag = "wifi", "connection attempt failed {e:?}");
             }
         }
 
-        info!("[WifiTask] Waiting 30 seconds before reconnecting...");
-        Timer::after_secs(30).await;
+        tracing::debug!(tag = "wifi", "waiting 15s before reconnecting");
+        Timer::after_secs(15).await;
     }
 }
