@@ -4,19 +4,19 @@ use driverse::relay::Relay;
 use embedded_hal::digital::OutputPin;
 
 use crate::{
-    measurements::Measurement,
+    app::TickContext,
     settings::{MushclimSettings, MushclimSettingsDto},
 };
 
 #[derive(Debug, Clone)]
 pub struct HumidifierSettings {
-    pub humidity_threshold: RangeInclusive<u16>,
+    pub threshold: RangeInclusive<u8>,
 }
 
 impl From<&MushclimSettingsDto> for HumidifierSettings {
     fn from(dto: &MushclimSettingsDto) -> Self {
         Self {
-            humidity_threshold: dto.humidity_lower_bound..=dto.humidity_upper_bound,
+            threshold: dto.humidity_lower_bound..=dto.humidity_upper_bound,
         }
     }
 }
@@ -35,36 +35,34 @@ impl<P: OutputPin> Humidifier<P> {
     }
 
     /// Tick, uses live humidity measurements.
-    pub fn tick(&mut self, measurements: &Measurement, is_exhaust_on: bool) {
-        if self.pause_for_exhaust(is_exhaust_on) {
+    pub fn tick(&mut self, ctx: &mut TickContext) {
+        if self.pause_for_exhaust(ctx.state.exhaust) {
             return;
         }
 
-        let current_humidity = measurements.humidity_pct;
-        let low_bound = *self.config.humidity_threshold.start() as f32;
-        let comfort_bound = *self.config.humidity_threshold.end() as f32;
+        let humidity = ctx.measurement.normalize_hum();
+        let (low, up) = (*self.config.threshold.start(), *self.config.threshold.end());
+        let is_on = self.switch.is_on();
 
-        if current_humidity <= low_bound {
+        if humidity <= low && !is_on {
             if !self.switch.is_on() {
                 tracing::info!(
                     tag = "humidifier",
-                    "humidity ({}%) below low bound ({}%). Turning humidifier ON.",
-                    current_humidity,
-                    low_bound
+                    "humidity {humidity} below low bound {low}, turned humidfier on",
                 );
                 self.switch.on().ok();
             }
-        } else if current_humidity >= comfort_bound {
+        } else if humidity >= up && is_on {
             if self.switch.is_on() {
                 tracing::info!(
                     tag = "humidifier",
-                    "humidity ({}%) reached comfort bound ({}%). Turning humidifier OFF.",
-                    current_humidity,
-                    comfort_bound
+                    "humidity {humidity} reached upper bound {low}, turned humidfier off",
                 );
                 self.switch.off().ok();
             }
         }
+
+        ctx.state.humidifier = self.switch.is_on();
     }
 
     fn pause_for_exhaust(&mut self, is_exhaust_on: bool) -> bool {
@@ -87,9 +85,5 @@ impl<P: OutputPin> Humidifier<P> {
 
     pub fn off(&mut self) {
         let _ = self.switch.off();
-    }
-
-    pub fn is_on(&self) -> bool {
-        self.switch.is_on()
     }
 }
