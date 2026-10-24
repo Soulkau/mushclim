@@ -93,8 +93,8 @@ impl<P: MushclimPlatform> MushclimApp<P> {
 
         tracing::info!(
             tag = "app",
-            "muhsclim v{} initilized",
-            env!("CARGO_PKG_VERSION")
+            "mushclim v{} initilized",
+            env!("CARGO_PKG_VERSION"),
         );
 
         Self {
