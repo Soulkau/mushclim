@@ -1,4 +1,5 @@
 use crate::{
+    app::TickContext,
     measurements::Measurement,
     settings::{MushclimSettings, MushclimSettingsDto},
     timer::{DueTimer, DurationExts},
@@ -129,9 +130,9 @@ impl<P: OutputPin> Exhaust<P> {
         }
     }
 
-    pub fn tick_with_measurements(&mut self, measurements: &Measurement) -> bool {
-        let should_be_on = self.state.refresh(measurements, &self.exhaust_config);
-        self.switch(should_be_on)
+    pub fn tick(&mut self, ctx: &mut TickContext) {
+        let should_be_on = self.state.refresh(ctx.measurement, &self.exhaust_config);
+        ctx.state.exhaust = self.switch(should_be_on);
     }
 
     fn switch(&mut self, on: bool) -> bool {
@@ -148,10 +149,6 @@ impl<P: OutputPin> Exhaust<P> {
 
     pub fn off(&mut self) {
         self.switch(false);
-    }
-
-    pub fn is_turned_on(&self) -> bool {
-        self.exhaust.is_on()
     }
 
     pub fn update_settings(&mut self, config: &MushclimSettings) {
