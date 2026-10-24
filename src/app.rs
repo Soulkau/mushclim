@@ -144,6 +144,11 @@ impl<P: MushclimPlatform> MushclimApp<P> {
         self.heater.update_settings(&self.config);
     }
     ///Tick app single time.
+    ///
+    /// NOTE: Order matters here.
+    ///
+    /// Each controller can change `ctx.state`, and the ones ticked after it see that change.
+    /// So if the heater needs to know whether the exhaust is on, tick the exhaust first.
     async fn tick_step(&mut self) {
         match self.acquire_measurement().await {
             Some(measurements) => {
