@@ -161,8 +161,9 @@ impl<P: OutputPin> Exhaust<P> {
     pub fn is_on(&self) -> bool {
         self.relay.is_on()
     }
-
-    pub fn off(&mut self) {
+    /// Turns off and resets state of exhaust
+    pub fn reset(&mut self) {
+        self.state = ExhaustState::Idle;
         self.switch(false);
     }
 

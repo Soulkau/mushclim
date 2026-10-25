@@ -241,7 +241,7 @@ impl<P: MushclimPlatform> MushclimApp<P> {
     }
 
     async fn sensor_failure_mode(&mut self) {
-        self.exhaust.off();
+        self.exhaust.reset();
         self.humidifier.off();
         self.heater.off();
         tracing::error!(tag = "fatal", "sensor failed");
