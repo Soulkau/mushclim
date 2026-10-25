@@ -49,13 +49,13 @@ impl ExhaustState {
         let co2 = measurement.co2_ppm;
         let over = co2 >= *config.co2pmm_treshold.end();
         let under = co2 <= *config.co2pmm_treshold.start();
-
-        tracing::debug!(tag = "exhaust", "co2={} over={} under={}", co2, over, under);
+        let hard_limit = config.co2pmm_treshold.end() + 150; //150 is safe-ish margin for co2 to grow over the limit
+        let prevent_run = ctx.state.heater && ctx.state.humidifier && co2 < hard_limit;
 
         match self {
             //If state is idle and co2 is over or above treshold run exhaust with timeout
             ExhaustState::Idle => {
-                if over && !(ctx.state.heater && ctx.state.humidifier) {
+                if over && !prevent_run {
                     *self = ExhaustState::Running(DueTimer::new(config.exhaust_timeout));
                     tracing::info!(
                         tag = "exhaust",
@@ -150,10 +150,10 @@ impl<P: OutputPin> Exhaust<P> {
         let is_on = self.relay.is_on();
         if on && !is_on {
             self.relay.on().ok();
-            tracing::debug!(tag = "exhaust", "Turned on");
+            tracing::debug!(tag = "exhaust", "turned on");
         } else if !on && is_on {
             self.relay.off().ok();
-            tracing::debug!(tag = "exhaust", "Turned off");
+            tracing::debug!(tag = "exhaust", "turned off");
         }
         on
     }
