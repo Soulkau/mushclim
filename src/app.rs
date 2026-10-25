@@ -240,7 +240,7 @@ impl<P: MushclimPlatform> MushclimApp<P> {
             self.exhaust.state_log()
         );
         self.mqtt_handle
-            .publish::<Json>(topics::STATUS, stats)
+            .publish::<Json>(topics::STATE, stats)
             .await
             .ok();
     }
