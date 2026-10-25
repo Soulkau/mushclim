@@ -273,10 +273,11 @@ impl<P: MushclimPlatform> MushclimApp<P> {
         };
         tracing::debug!(
             tag = "app",
-            "temp: {}°C, humidity: {}% humidifier: {}, exhaust: {}",
+            "temp: {}°C, humidity: {}% humidifier: {}, heater: {}, exhaust: {}",
             stats.temperature,
             stats.humidity,
             stats.humidifier_on,
+            stats.heater_on,
             self.exhaust.state_log()
         );
         self.mqtt_handle
