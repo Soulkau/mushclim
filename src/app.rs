@@ -16,8 +16,8 @@ use crate::{
     exhaust::Exhaust,
     heater::Heater,
     humidifier::Humidifier,
-    measurements::{Measurement, MeasurementError, MeasurementManager},
-    settings::{MushclimSettings, MushclimSettingsDto, StoredSettings},
+    measurements::{Measurement, MeasurementManager},
+    settings::{MushclimSettings, SettingsUpdate, StoredSettings},
     topics,
 };
 
@@ -62,7 +62,7 @@ pub struct MushclimApp<P: MushclimPlatform> {
     lights: Relay<P::LightPin>,
     humidifier: Humidifier<P::HumidifierPin>,
     heater: Heater<P::HeaterPin>,
-    settings_sub: Subscription<MushclimSettingsDto>,
+    settings_sub: Subscription<SettingsUpdate>,
     mqtt_handle: MushclimMqttHandle,
     storage: FlashStorage<P::NvsStorage>,
 }
@@ -84,7 +84,7 @@ impl<P: MushclimPlatform> MushclimApp<P> {
         pins: MushclimPins<P>,
         storage: FlashStorage<P::NvsStorage>,
         mqtt_handle: MushclimMqttHandle,
-        settings_sub: Subscription<MushclimSettingsDto>,
+        settings_sub: Subscription<SettingsUpdate>,
     ) -> Self {
         let config = Self::load_settings(&storage).await;
 
@@ -163,11 +163,12 @@ impl<P: MushclimPlatform> MushclimApp<P> {
                 Either::First(_) => {
                     // Timer expired normally, loop around for next tick
                 }
-                Either::Second(settings_dto) => {
+                Either::Second(settings_update) => {
                     tracing::info!(tag = "app", "settings update received");
-                    self.update_settings(settings_dto.as_local()).await;
+                    self.update_settings(settings_update.settings.as_local())
+                        .await;
                     self.storage
-                        .set(SETTINGS_KEY, &settings_dto)
+                        .set(SETTINGS_KEY, &settings_update.into_stored())
                         .await
                         .ok_logged("app");
                     ticker = Ticker::every(self.config.loop_delay);

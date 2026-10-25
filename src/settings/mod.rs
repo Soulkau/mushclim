@@ -79,6 +79,21 @@ impl Versioned {
 }
 
 #[derive(Serialize, Deserialize)]
+pub struct SettingsUpdate {
+    created: Timestamp,
+    pub settings: MushclimSettingsDto,
+}
+
+impl SettingsUpdate {
+    pub(crate) fn into_stored(self) -> StoredSettings {
+        StoredSettings {
+            created: self.created,
+            inner: Versioned::from_latest(self.settings),
+        }
+    }
+}
+
+#[derive(Serialize, Deserialize)]
 pub(crate) struct StoredSettings {
     pub created: Timestamp,
     inner: Versioned,

@@ -24,7 +24,7 @@ use esp_hal::{Async, time};
 use esp_radio::wifi::Interface;
 use esp_storage::FlashStorage;
 use mushclim::app::{MushclimApp, MushclimPins, MushclimPlatform};
-use mushclim::settings::MushclimSettingsDto;
+use mushclim::settings::{MushclimSettingsDto, SettingsUpdate};
 
 use mushclim::ivy::mqtt::{MqttLogger, MqttModule, MqttResources};
 
@@ -96,7 +96,7 @@ async fn main(spawner: Spawner) -> ! {
 
     let mqtt_resources = MqttResources::leak_in(stack, trng, &esp_alloc::ExternalMemory);
 
-    let subscription = subscription!(mushclim::topics::SETTINGS, MushclimSettingsDto);
+    let subscription = subscription!(mushclim::topics::SETTINGS, SettingsUpdate);
 
     let mqtt_handle = mushclim::ivy::actor!(
         spawner,
