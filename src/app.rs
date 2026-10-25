@@ -164,14 +164,14 @@ impl<P: MushclimPlatform> MushclimApp<P> {
                     // Timer expired normally, loop around for next tick
                 }
                 Either::Second(settings_dto) => {
-                    tracing::info!(tag = "app", "config update received");
+                    tracing::info!(tag = "app", "settings update received");
                     self.update_settings(settings_dto.as_local()).await;
                     self.storage
                         .set(SETTINGS_KEY, &settings_dto)
                         .await
                         .ok_logged("app");
                     ticker = Ticker::every(self.config.loop_delay);
-                    tracing::info!(tag = "app", "config update completed");
+                    tracing::info!(tag = "app", "settings update applied");
                 }
             }
         }
