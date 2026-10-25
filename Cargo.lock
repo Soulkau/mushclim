@@ -1297,8 +1297,8 @@ checksum = "8f42a60cbdf9a97f5d2305f08a87dc4e09308d1276d28c869c684d7777685682"
 
 [[package]]
 name = "ivy"
-version = "0.2.5"
-source = "git+https://github.com/Soulkau/ivy.git#c98be3d536153da65c99a8e1f6f779166a82bd7a"
+version = "0.3.1"
+source = "git+https://github.com/Soulkau/ivy.git#805419fbc7aab09d2755f06ab84c99f04db743be"
 dependencies = [
  "ivy-app-macros",
  "ivy-core",
@@ -1309,7 +1309,7 @@ dependencies = [
 [[package]]
 name = "ivy-app-macros"
 version = "0.1.0"
-source = "git+https://github.com/Soulkau/ivy.git#c98be3d536153da65c99a8e1f6f779166a82bd7a"
+source = "git+https://github.com/Soulkau/ivy.git#805419fbc7aab09d2755f06ab84c99f04db743be"
 dependencies = [
  "embassy-executor 0.10.0",
  "heck",
@@ -1323,7 +1323,7 @@ dependencies = [
 [[package]]
 name = "ivy-core"
 version = "0.1.0"
-source = "git+https://github.com/Soulkau/ivy.git#c98be3d536153da65c99a8e1f6f779166a82bd7a"
+source = "git+https://github.com/Soulkau/ivy.git#805419fbc7aab09d2755f06ab84c99f04db743be"
 dependencies = [
  "const_panic",
  "embassy-embedded-hal",
@@ -1355,7 +1355,7 @@ dependencies = [
 [[package]]
 name = "ivy-macros"
 version = "0.1.0"
-source = "git+https://github.com/Soulkau/ivy.git#c98be3d536153da65c99a8e1f6f779166a82bd7a"
+source = "git+https://github.com/Soulkau/ivy.git#805419fbc7aab09d2755f06ab84c99f04db743be"
 dependencies = [
  "embassy-executor 0.10.0",
  "heck",
@@ -1370,7 +1370,7 @@ dependencies = [
 [[package]]
 name = "ivy-types"
 version = "0.1.0"
-source = "git+https://github.com/Soulkau/ivy.git#c98be3d536153da65c99a8e1f6f779166a82bd7a"
+source = "git+https://github.com/Soulkau/ivy.git#805419fbc7aab09d2755f06ab84c99f04db743be"
 dependencies = [
  "embassy-executor 0.10.0",
  "embassy-sync 0.7.2",
