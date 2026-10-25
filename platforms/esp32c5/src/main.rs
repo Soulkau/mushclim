@@ -104,7 +104,7 @@ async fn main(spawner: Spawner) -> ! {
         MushclimMqtt::new(
             mqtt_resources,
             mushclim::configs::MQTT,
-            include_bytes!("../../ca.der"),
+            include_bytes!("../../../ca.der"),
             [subscription]
         )
     )
