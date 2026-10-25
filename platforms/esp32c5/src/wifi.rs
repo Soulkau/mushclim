@@ -22,7 +22,7 @@ pub async fn wifi_task(mut controller: WifiController<'static>, creds: WifiCrede
         tracing::debug!(tag = "wifi", "connecting");
         match controller.connect_async().await {
             Ok(_) => {
-                tracing::info!(tag = "wifi", "connected");
+                tracing::debug!(tag = "wifi", "connected to wifi");
                 // Hang here until hardware reports disconnection
                 let _ = controller.wait_for_disconnect_async().await;
                 tracing::error!(tag = "wifi", "connection lost");
