@@ -126,20 +126,25 @@ impl<P: MushclimPlatform> MushclimApp<P> {
             }
         };
 
-        let settings = if !settings.is_latest() {
-            tracing::info!(tag = "app", "old settings version is used, updating");
-            let settings = settings.into_latest();
+        tracing::info!(
+            tag = "app",
+            "loaded settings (created: {})",
+            settings.created
+        );
+
+        let settings_dto = if !settings.is_latest() {
+            let settings_dto = settings.into_latest();
             storage
-                .set(SETTINGS_KEY, &settings)
+                .set(SETTINGS_KEY, &settings_dto)
                 .await
                 .ok_logged_ctx("app", "failed to save updated setting version");
-            settings
+            tracing::info!(tag = "app", "updated settings to new version");
+            settings_dto
         } else {
-            tracing::info!(tag = "app", "settings are already latest version");
             settings.into_latest()
         };
-        tracing::info!(tag = "app", "loaded config");
-        settings.as_local()
+
+        settings_dto.as_local()
     }
 
     pub async fn run(&mut self) -> ! {
@@ -250,7 +255,7 @@ impl<P: MushclimPlatform> MushclimApp<P> {
         tracing::error!(tag = "fatal", "sensor failed");
         loop {
             Timer::after(self.config.loop_delay).await;
-            if self.acquire_measurement().await.is_some() {
+            if self.measurement_manager.measure().await.is_ok() {
                 tracing::info!(tag = "app", "sensor recovered");
                 break;
             }

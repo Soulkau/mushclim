@@ -80,7 +80,7 @@ impl Versioned {
 
 #[derive(Serialize, Deserialize)]
 pub(crate) struct StoredSettings {
-    created: Timestamp,
+    pub created: Timestamp,
     inner: Versioned,
 }
 
