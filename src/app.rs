@@ -227,19 +227,10 @@ impl<P: MushclimPlatform> MushclimApp<P> {
                 Ok(stats) => {
                     return Some(stats);
                 }
-                Err(MeasurementError::Sensor) => {
+                Err(e) => {
                     tracing::warn!(
                         tag = "app",
-                        "hardware read error on attempt {}. Retrying...",
-                        attempt
-                    );
-                    Timer::after(retry_delay).await;
-                }
-                Err(MeasurementError::Crc) => {
-                    tracing::warn!(
-                        tag = "app",
-                        "sensor crc mismatch {}. Retrying shortly.",
-                        attempt
+                        "sensor reading error {e:?}, attempt: {attempt}"
                     );
                     Timer::after(retry_delay).await;
                 }
