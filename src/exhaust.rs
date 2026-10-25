@@ -55,7 +55,7 @@ impl ExhaustState {
         match self {
             //If state is idle and co2 is over or above treshold run exhaust with timeout
             ExhaustState::Idle => {
-                if over && !ctx.state.heater && !ctx.state.humidifier {
+                if over && !(ctx.state.heater && ctx.state.humidifier) {
                     *self = ExhaustState::Running(DueTimer::new(config.exhaust_timeout));
                     tracing::info!(
                         tag = "exhaust",
