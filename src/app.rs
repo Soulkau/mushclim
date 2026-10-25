@@ -6,7 +6,8 @@ use embedded_hal_async::{delay::DelayNs, i2c::I2c};
 use embedded_storage::nor_flash::NorFlash;
 use ivy::{
     codecs::Json,
-    flash::{FlashStorage, StorageKey},
+    flash::storage::{FlashStorage, StorageError, StorageKey},
+    logger::ResultExt,
     mqtt::{SizedMqttHandle, subscription::Subscription},
 };
 
@@ -16,11 +17,11 @@ use crate::{
     heater::Heater,
     humidifier::Humidifier,
     measurements::{Measurement, MeasurementError, MeasurementManager},
-    settings::{MushclimSettings, MushclimSettingsDto},
+    settings::{MushclimSettings, MushclimSettingsDto, StoredSettings},
     topics,
 };
 
-const CONF_KEY: StorageKey = StorageKey::new(101);
+const SETTINGS_KEY: StorageKey = StorageKey::new(101);
 
 pub const MUSHCLIM_MQTT_PAYLOAD: usize = 512;
 
@@ -85,11 +86,7 @@ impl<P: MushclimPlatform> MushclimApp<P> {
         mqtt_handle: MushclimMqttHandle,
         settings_sub: Subscription<MushclimSettingsDto>,
     ) -> Self {
-        let config = storage
-            .get::<MushclimSettingsDto>(CONF_KEY)
-            .await
-            .unwrap_or(MushclimSettingsDto::default())
-            .as_local();
+        let config = Self::load_settings(&storage).await;
 
         tracing::info!(
             tag = "app",
@@ -108,6 +105,41 @@ impl<P: MushclimPlatform> MushclimApp<P> {
             mqtt_handle,
             storage,
         }
+    }
+
+    async fn load_settings(storage: &FlashStorage<P::NvsStorage>) -> MushclimSettings {
+        tracing::info!(tag = "app", "loading settings from flash");
+
+        let settings = match storage.get::<StoredSettings>(SETTINGS_KEY).await {
+            Ok(Some(s)) => s,
+            Ok(None) => StoredSettings::default(),
+            Err(StorageError::Decode(e)) => {
+                tracing::error!(tag = "app", "error decoding settings: {e}");
+                StoredSettings::default()
+            }
+            Err(e) => {
+                tracing::error!(
+                    tag = "app",
+                    "flash error occured while loading settings: {e}"
+                );
+                StoredSettings::default()
+            }
+        };
+
+        let settings = if !settings.is_latest() {
+            tracing::info!(tag = "app", "old settings version is used, updating");
+            let settings = settings.into_latest();
+            storage
+                .set(SETTINGS_KEY, &settings)
+                .await
+                .ok_logged_ctx("app", "failed to save updated setting version");
+            settings
+        } else {
+            tracing::info!(tag = "app", "settings are already latest version");
+            settings.into_latest()
+        };
+        tracing::info!(tag = "app", "loaded config");
+        settings.as_local()
     }
 
     pub async fn run(&mut self) -> ! {
@@ -129,7 +161,10 @@ impl<P: MushclimPlatform> MushclimApp<P> {
                 Either::Second(settings_dto) => {
                     tracing::info!(tag = "app", "config update received");
                     self.update_settings(settings_dto.as_local()).await;
-                    self.storage.set(CONF_KEY, &settings_dto).await;
+                    self.storage
+                        .set(SETTINGS_KEY, &settings_dto)
+                        .await
+                        .ok_logged("app");
                     ticker = Ticker::every(self.config.loop_delay);
                     tracing::info!(tag = "app", "config update completed");
                 }
