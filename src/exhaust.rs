@@ -59,7 +59,7 @@ impl ExhaustState {
                     *self = ExhaustState::Running(DueTimer::new(config.exhaust_timeout));
                     tracing::info!(
                         tag = "exhaust",
-                        "switched to running, co2 {co2} over threshold {over}"
+                        "switched to running, co2 over threshold {co2}"
                     );
                     true
                 } else {
@@ -72,7 +72,7 @@ impl ExhaustState {
                 if timer.due() || under {
                     tracing::info!(
                         tag = "exhaust",
-                        "cycle finished running, going on cooldown, co2 {co2} target level {under}",
+                        "cycle finished running, going on cooldown, co2 {co2}",
                     );
                     *self = ExhaustState::Cooldown(DueTimer::new(config.exhaust_cooldown));
                     false

@@ -44,13 +44,13 @@ impl<P: OutputPin> Heater<P> {
         if temp <= low && !is_on {
             tracing::info!(
                 tag = "heater",
-                "temp {temp} reached low bound {low}, turned heater on"
+                "temp reached low bound {temp}, turned heater on"
             );
             self.relay.on().ok();
         } else if temp >= up && is_on {
             tracing::info!(
                 tag = "heater",
-                "temp {temp} reached upper bound {up}, turned heater off"
+                "temp reached upper bound {temp}, turned heater off"
             );
             self.relay.off().ok();
         }

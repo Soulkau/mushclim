@@ -48,7 +48,7 @@ impl<P: OutputPin> Humidifier<P> {
             if !self.relay.is_on() {
                 tracing::info!(
                     tag = "humidifier",
-                    "humidity {humidity} below low bound {low}, turned humidfier on",
+                    "humidity below low bound {humidity}, turned humidfier on",
                 );
                 self.relay.on().ok();
             }
@@ -56,7 +56,7 @@ impl<P: OutputPin> Humidifier<P> {
             if self.relay.is_on() {
                 tracing::info!(
                     tag = "humidifier",
-                    "humidity {humidity} reached upper bound {low}, turned humidfier off",
+                    "humidity reached upper bound {humidity}, turned humidfier off",
                 );
                 self.relay.off().ok();
             }
