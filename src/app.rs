@@ -255,7 +255,7 @@ impl<P: MushclimPlatform> MushclimApp<P> {
     }
 
     async fn log_app_state<'a>(&self, ctx: &mut TickContext<'a>) {
-        let stats = MushclimStatus {
+        let status = MushclimStatus {
             temperature: ctx.measurement.normalize_temp(),
             humidity: ctx.measurement.normalize_hum(),
             co2ppm: ctx.measurement.co2_ppm,
@@ -266,14 +266,14 @@ impl<P: MushclimPlatform> MushclimApp<P> {
         tracing::debug!(
             tag = "app",
             "temp: {}°C, humidity: {}% humidifier: {}, heater: {}, exhaust: {}",
-            stats.temperature,
-            stats.humidity,
-            stats.humidifier_on,
-            stats.heater_on,
+            status.temperature,
+            status.humidity,
+            status.humidifier_on,
+            status.heater_on,
             self.exhaust.state_log()
         );
         self.mqtt_handle
-            .publish::<Json>(topics::STATE, stats)
+            .publish::<Json>(topics::STATUS, status)
             .await
             .ok();
     }
