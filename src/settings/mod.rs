@@ -30,7 +30,6 @@ pub type MushclimSettingsDto = v1::MushclimSettingsDtoV1;
 impl Default for MushclimSettingsDto {
     fn default() -> Self {
         Self {
-            created: ZERO,
             humidity_lower_bound: 86,
             humidity_upper_bound: 90,
             temperature_lower_bound: 18,

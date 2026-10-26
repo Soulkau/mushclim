@@ -7,8 +7,6 @@ use serde::{Deserialize, Serialize};
 /// NOTE: All of duration values in config use seconds.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct MushclimSettingsDtoV1 {
-    /// Time at which settings were created, if it is default config, it will be `ZERO`
-    pub created: Timestamp,
     /// Lower bound of humidity threshold, e.g. 86%
     pub humidity_lower_bound: u8,
     /// Upper bound of humidity threshold, e.g. 90%
