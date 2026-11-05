@@ -1,4 +1,17 @@
-# Mushclim
+<p align="center">
+  <img src="assets/icon.png" alt="Mushclim icon" width="125">
+</p>
+
+<h1 align="center">Mushclim</h1>
+
+<p align="center">
+  <a href="https://github.com/Soulkau/mushclim/releases">
+    <img src="https://img.shields.io/github/v/release/Soulkau/mushclim?include_prereleases&label=Version&color=green" alt="Latest Version">
+  </a>
+</p>
+
+----
+
 Firmware for keeping a mushroom grow tent's climate stable. It is:
 * **Closed-loop**: Reads humidity, temperature and CO2, compares to setpoints, and switches actuators to match.
 * **Observable**: Publishes telemetry over MQTT via [Ivy](https://github.com/Soulkau/ivy.git).
