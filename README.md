@@ -10,8 +10,6 @@
   </a>
 </p>
 
-----
-
 Firmware for keeping a mushroom grow tent's climate stable. It is:
 * **Closed-loop**: Reads humidity, temperature and CO2, compares to setpoints, and switches actuators to match.
 * **Observable**: Publishes telemetry over MQTT via [Ivy](https://github.com/Soulkau/ivy.git).
