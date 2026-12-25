@@ -15,7 +15,7 @@ Firmware for keeping a mushroom grow tent's climate stable. It is:
 * **Observable**: Publishes telemetry over MQTT via [Ivy](https://github.com/Soulkau/ivy.git).
 
 ## Notice
-This project is still in development, and so is [Ivy](https://github.com/Soulkau/ivy.git), which it depends on. Many features are incomplete and things will break. You also can't build it yourself yet, since some of the repos it uses are private. I'm working on it.
+This project is still in development, and so is [Ivy](https://github.com/Soulkau/ivy.git), which it depends on. Many features are incomplete and things will break. Also you can't build it yourself, since some of the repos it uses are private.
 
 ## Overview
 Mushclim is written in Rust on top of [Embassy](https://github.com/embassy-rs/embassy), so it isn't tied to one chip. It's primarily developed and tested on the esp32c5. At a high level, it provides:
